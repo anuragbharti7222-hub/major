@@ -1,0 +1,67 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+# 1. Load the dataset
+df = pd.read_csv('supply_chain_data.csv')
+
+# --- PART 1: ADDING 3 NEW COLUMNS ---
+
+# Column 1: Profit (Revenue minus costs)
+df['Profit'] = df['Revenue generated'] - (df['Manufacturing costs'] + df['Shipping costs'] + df['Costs'])
+
+# Column 2: Total Lead Time (Total journey time)
+df['Total Lead Time'] = df['Manufacturing lead time'] + df['Lead time'] + df['Shipping times']
+
+# Column 3: Stock Status (Based on Stock levels)
+q1 = df['Stock levels'].quantile(0.33)
+q2 = df['Stock levels'].quantile(0.66)
+df['Stock Status'] = np.select(
+    [df['Stock levels'] <= q1, df['Stock levels'] <= q2],
+    ['Low Stock', 'Medium Stock'],
+    default='High Stock'
+)
+
+# Save the final data to CSV
+df.to_csv('supply_chain_final_report.csv', index=False)
+
+
+# --- PART 2: VISUALIZATIONS (Individual Plots) ---
+
+# Graph 1: Bar Chart (Profit by Product Type)
+plt.figure(figsize=(10, 6))
+avg_profit = df.groupby('Product type')['Profit'].mean().sort_values()
+plt.bar(avg_profit.index, avg_profit.values, color=['#e74c3c', '#3498db', '#2ecc71'])
+plt.title('Average Profit per Product Type', fontsize=15, fontweight='bold')
+plt.xlabel('Product Type')
+plt.ylabel('Profit ($)')
+plt.grid(axis='y', linestyle='--', alpha=0.7)
+plt.show()  # Displays the first graph
+
+# Graph 2: Pie Chart (Customer Demographics)
+plt.figure(figsize=(8, 8))
+demo_counts = df['Customer demographics'].value_counts()
+plt.pie(demo_counts, labels=demo_counts.index, autopct='%1.1f%%', 
+        startangle=140, colors=['#ff9999','#66b3ff','#99ff99','#ffcc99'], shadow=True)
+plt.title('Customer Demographics Distribution', fontsize=15, fontweight='bold')
+plt.show()  # Displays the second graph
+
+# Graph 3: Scatter Plot (Price vs. Sales)
+plt.figure(figsize=(10, 6))
+plt.scatter(df['Price'], df['Number of products sold'], color='#9b59b6', alpha=0.6, edgecolors='white')
+plt.title('Relationship: Price vs Products Sold', fontsize=15, fontweight='bold')
+plt.xlabel('Price ($)')
+plt.ylabel('Products Sold')
+plt.grid(True, linestyle=':', alpha=0.6)
+plt.show()  # Displays the third graph
+
+# Graph 4: Bar Chart (Transportation Modes)
+plt.figure(figsize=(10, 6))
+trans_counts = df['Transportation modes'].value_counts()
+plt.bar(trans_counts.index, trans_counts.values, color='#f39c12')
+plt.title('Popularity of Transportation Modes', fontsize=15, fontweight='bold')
+plt.xlabel('Mode of Transport')
+plt.ylabel('Count')
+plt.show()  # Displays the fourth graph
+
+print("Updated CSV saved and all individual graphs displayed.")
